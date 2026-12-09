@@ -14,6 +14,11 @@ services:
     environment:
       - BAMBUGO_CONFIG=/data/config.json
       - BAMBUGO_GO2RTC_YAML=/shared/go2rtc.yaml
+      # go2rtc runs with host networking; reached via the host gateway so the
+      # backend can make it reload go2rtc.yaml after a config change.
+      - BAMBUGO_GO2RTC_API=http://host.docker.internal:1984
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   go2rtc:
     image: alexxit/go2rtc:latest
@@ -24,5 +29,5 @@ services:
       - ./shared:/config
     depends_on:
       - bambugo
-    # Waits for bambugo to generate /shared/go2rtc.yaml on first run.
-    command: ["-config", "/config/go2rtc.yaml"]
+    # Image default CMD is `go2rtc -config /config/go2rtc.yaml` (behind tini),
+    # which reads the file bambugo generates in ./shared. Do not override it.

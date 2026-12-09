@@ -61,9 +61,9 @@ Open `http://<your-host>:8080` in a browser. On first start, a **setup dialog** 
 - **Serial Number** (e.g. `01S00A...`)
 - **Access Code** (8-digit LAN code)
 
-After saving, the backend reconnects automatically and `go2rtc` picks up the camera stream. **No credentials are ever hardcoded or committed.** Your `config.json` lives on the host in `./data/` and is git-ignored.
+After saving, the backend reconnects automatically, rewrites `go2rtc.yaml` and tells `go2rtc` to reload it (via its `/api/restart` endpoint), so the camera stream appears without a manual restart. **No credentials are ever hardcoded or committed.** Your `config.json` lives on the host in `./data/` and is git-ignored.
 
-> ⚠️ If you need to restart the camera stream after the first configuration, run `docker compose restart go2rtc`.
+> If the stream still does not show up (e.g. the backend cannot reach go2rtc), run `docker compose restart go2rtc`.
 
 ## Development
 
@@ -89,6 +89,7 @@ For a production-like build, run `npm run build` inside `frontend/`, copy `front
 |---|---|---|
 | `BAMBUGO_CONFIG` | `config.json` | Path to the printer config file |
 | `BAMBUGO_GO2RTC_YAML` | *(unset)* | If set, backend writes/refreshes go2rtc config here |
+| `BAMBUGO_GO2RTC_API` | *(unset)* | go2rtc API base URL (e.g. `http://host.docker.internal:1984`); if set, go2rtc is told to reload after the yaml changes |
 | `BAMBUGO_LOG` | `debug.log` | Debug log file path |
 
 ## Security notes

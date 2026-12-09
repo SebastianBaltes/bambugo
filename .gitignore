@@ -9,9 +9,9 @@ backend/log.txt
 backend/config.json
 data/
 .env
-# go2rtc.yaml is generated from config.json at runtime; the seed lives in shared/
+# go2rtc.yaml is generated from config.json at runtime and contains the
+# printer access code — never commit it. shared/.gitkeep keeps the directory.
 go2rtc.yaml
-!shared/go2rtc.yaml
 
 # Editor
 .idea/

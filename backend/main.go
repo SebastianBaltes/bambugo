@@ -19,6 +19,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 	"github.com/gorilla/websocket"
@@ -46,6 +47,7 @@ var (
 	configMu   sync.RWMutex
 	configPath = envOr("BAMBUGO_CONFIG", "config.json")
 	go2rtcYaml = envOr("BAMBUGO_GO2RTC_YAML", "")
+	go2rtcAPI  = envOr("BAMBUGO_GO2RTC_API", "")
 	debugLog   = envOr("BAMBUGO_LOG", "debug.log")
 
 	upgrader = websocket.Upgrader{
@@ -147,6 +149,9 @@ rtsp:
 webrtc:
   listen: :8555
 `
+	if old, err := os.ReadFile(go2rtcYaml); err == nil && string(old) == content {
+		return
+	}
 	if dir := filepath.Dir(go2rtcYaml); dir != "" && dir != "." {
 		_ = os.MkdirAll(dir, 0755)
 	}
@@ -155,6 +160,29 @@ webrtc:
 		return
 	}
 	log.Printf("[go2rtc] %s aktualisiert", go2rtcYaml)
+	go reloadGo2rtc()
+}
+
+// reloadGo2rtc lässt go2rtc die neu geschriebene Konfiguration einlesen.
+// go2rtc liest go2rtc.yaml nur beim Start; POST /api/restart startet den
+// Prozess mit denselben Argumenten neu. Best effort: läuft go2rtc (noch)
+// nicht, liest es die Datei ohnehin beim nächsten Start.
+func reloadGo2rtc() {
+	if go2rtcAPI == "" {
+		return
+	}
+	client := &http.Client{Timeout: 3 * time.Second}
+	resp, err := client.Post(strings.TrimRight(go2rtcAPI, "/")+"/api/restart", "text/plain", nil)
+	if err != nil {
+		log.Printf("[go2rtc] Reload fehlgeschlagen: %v", err)
+		return
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		log.Printf("[go2rtc] Reload fehlgeschlagen: HTTP %d", resp.StatusCode)
+		return
+	}
+	log.Printf("[go2rtc] Reload ausgelöst")
 }
 
 func initMQTT() {
